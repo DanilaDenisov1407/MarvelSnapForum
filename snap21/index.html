@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Снап 21 — Marvel Snap Forum</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  body{background:radial-gradient(ellipse 80% 70% at 50% 40%, #123a2b 0%, #0a1a14 55%, #06090a 100%)}
+  .table{max-width:980px; margin:18px auto 40px; padding:0 14px}
+  .felt{position:relative; border-radius:36px; padding:22px clamp(12px,3vw,34px) 26px;
+    background:radial-gradient(ellipse 90% 80% at 50% 45%, #1b5a41, #0f3627 65%, #0a2219);
+    box-shadow:0 0 0 6px #2a1d0d, 0 0 0 9px #c9a84c55, 0 40px 80px rgba(0,0,0,.6), inset 0 0 90px rgba(0,0,0,.45)}
+  .hand{min-height:200px; display:flex; flex-direction:column; align-items:center; gap:8px}
+  .who{display:flex; align-items:center; gap:12px; font-family:var(--mono); font-size:12px; letter-spacing:2px; text-transform:uppercase; color:rgba(255,230,170,.65)}
+  .score{font-family:var(--display); font-weight:700; font-size:30px; color:#ffe08a; min-width:2ch; text-align:center; letter-spacing:1px;
+    background:rgba(0,0,0,.28); padding:0 14px; border-radius:12px; line-height:42px}
+  .score.bust{color:var(--red)} .score.snap{color:var(--green)}
+  .cards{display:flex; justify-content:center; min-height:150px; padding:0 30px}
+  .c{width:clamp(96px,15vw,140px); aspect-ratio:1; margin:0 clamp(-30px,-3vw,-14px); position:relative; animation:deal .35s cubic-bezier(.2,.7,.3,1) both}
+  .c img{width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 10px 14px rgba(0,0,0,.55))}
+  .c .ph{position:absolute; inset:8% 14%; border-radius:12px; background:linear-gradient(160deg,#2b2160,#151034); border:3px solid #ffd76a; display:grid; place-items:center; text-align:center; font-weight:800; font-size:13px; padding:6px}
+  .c .pw{position:absolute; right:10%; top:2%; width:34px; height:34px; border-radius:50%; background:#ff8f1f; color:#fff; font-family:var(--display); font-size:20px;
+    display:grid; place-items:center; box-shadow:0 3px 8px rgba(0,0,0,.6); border:2px solid #ffe2b0}
+  .c.back .ph{background:repeating-linear-gradient(45deg,#5e1a8a 0 10px,#4a1270 10px 20px); color:#ffd76a; font-size:40px; font-family:var(--display)}
+  @keyframes deal{from{opacity:0; transform:translate(40px,-60px) rotate(12deg) scale(.8)}to{opacity:1; transform:none}}
+  .mid{height:64px; display:grid; place-items:center}
+  .msg{font-family:var(--display); font-weight:700; font-size:clamp(20px,3.6vw,30px); text-transform:uppercase; letter-spacing:1px; text-align:center; text-shadow:0 2px 12px rgba(0,0,0,.6)}
+  .msg.win{color:var(--green)} .msg.lose{color:var(--red)} .msg.push{color:#ffd76a} .msg.info{color:rgba(255,230,170,.7); font-size:16px; font-family:var(--body); text-transform:none; letter-spacing:0}
+
+  .bar{display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; margin-top:18px}
+  .money{display:flex; gap:12px}
+  .m{background:rgba(0,0,0,.35); border:1px solid rgba(255,215,120,.2); border-radius:14px; padding:8px 14px; min-width:110px}
+  .m span{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:rgba(255,230,170,.55)}
+  .m b{font-family:var(--display); font-size:26px; color:#ffe08a}
+  .m.bet b{color:var(--green)}
+  .chips{display:flex; gap:8px; flex-wrap:wrap}
+  .chip{width:54px; height:54px; border-radius:50%; border:4px dashed rgba(255,255,255,.45); color:#fff; font-weight:800; cursor:pointer;
+    text-shadow:0 1px 2px #000; box-shadow:0 4px 12px rgba(0,0,0,.5); transition:transform .12s}
+  .chip:hover:not(:disabled){transform:translateY(-4px) scale(1.06)} .chip:disabled{opacity:.35; cursor:not-allowed}
+  .chip[data-v="5"]{background:radial-gradient(#e63946,#8f1c26)} .chip[data-v="10"]{background:radial-gradient(#2a8cff,#0d3f8f)}
+  .chip[data-v="25"]{background:radial-gradient(#3fbf5b,#1b5e20)} .chip[data-v="50"]{background:radial-gradient(#ff9a1f,#b35100)}
+  .chip[data-v="100"]{background:radial-gradient(#a142d6,#4a148c)}
+  .controls{display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:16px}
+  @media (max-width:640px){ .controls{grid-template-columns:1fr 1fr} }
+  .controls .btn{padding:14px 10px; font-size:15px; text-transform:uppercase; letter-spacing:.5px}
+  .stats{display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-top:16px; font-family:var(--mono); font-size:12px; color:rgba(255,230,170,.55)}
+  .stats b{color:#ffe08a}
+  .loading{text-align:center; padding:60px 0; color:rgba(255,230,170,.7)}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="home" href="../"><span class="arrow">←</span><span class="logo">Marvel Snap Forum</span></a>
+  <span class="title">Снап 21</span>
+</nav>
+
+<div class="table">
+  <div class="felt">
+    <section class="hand">
+      <div class="who">Дилер <span class="score" id="dScore">–</span></div>
+      <div class="cards" id="dCards"></div>
+    </section>
+    <div class="mid"><div class="msg info" id="msg">Загружаю карты…</div></div>
+    <section class="hand">
+      <div class="cards" id="pCards"></div>
+      <div class="who">Ты <span class="score" id="pScore">–</span></div>
+    </section>
+
+    <div class="bar">
+      <div class="money">
+        <div class="m"><span>Баланс</span><b id="bal">1000</b></div>
+        <div class="m bet"><span>Ставка</span><b id="bet">0</b></div>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip" data-v="5">5</button><button class="chip" data-v="10">10</button>
+        <button class="chip" data-v="25">25</button><button class="chip" data-v="50">50</button>
+        <button class="chip" data-v="100">100</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button class="btn gold" id="bDeal" disabled>Раздать</button>
+      <button class="btn cyan" id="bHit" disabled>Ещё</button>
+      <button class="btn red" id="bStand" disabled>Хватит</button>
+      <button class="btn primary" id="bDouble" disabled>×2 ставка</button>
+    </div>
+    <div class="stats">
+      <span>Побед: <b id="sW">0</b></span><span>Поражений: <b id="sL">0</b></span><span>Ничьих: <b id="sP">0</b></span>
+      <span>Лучший баланс: <b id="sMax">1000</b></span>
+      <a href="#" id="bClearBet" style="color:inherit">сбросить ставку</a>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center; font-size:13px; margin-top:18px">Очки карты = её сила (в колоде только карты силой от 1 до 11). Набери больше дилера, но не больше 21. 21 с первых двух карт — «Снап!», выплата 3:2. Баланс хранится в этом браузере.</p>
+</div>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const { esc, store, shuffle } = MSF;
+const START = 1000;
+
+let POOL = [], deck = [], P = [], D = [], bet = 0, playing = false, busy = false;
+const st = store.get('msf.snap21', { bal: START, w: 0, l: 0, p: 0, max: START });
+
+const total = h => h.reduce((s, c) => s + c.power, 0);
+function save(){ st.max = Math.max(st.max, st.bal); store.set('msf.snap21', st); }
+function money(){
+  $('bal').textContent = st.bal; $('bet').textContent = bet;
+  $('sW').textContent = st.w; $('sL').textContent = st.l; $('sP').textContent = st.p; $('sMax').textContent = st.max;
+}
+function msg(t, cls){ const m = $('msg'); m.textContent = t; m.className = 'msg ' + (cls || 'info'); }
+
+function cardEl(c, hidden){
+  const d = document.createElement('div'); d.className = 'c' + (hidden ? ' back' : '');
+  if (hidden) { d.innerHTML = '<div class="ph">?</div>'; return d; }
+  const img = new Image(); img.alt = c.name; img.src = c.thumb;
+  img.onerror = () => {
+    if (img.src !== c.artUrl && c.thumb !== c.artUrl) { img.src = c.artUrl; return; }
+    img.replaceWith(Object.assign(document.createElement('div'), {className:'ph', textContent:c.name}));
+    d.insertAdjacentHTML('beforeend', `<span class="pw">${c.power}</span>`);
+  };
+  d.appendChild(img);
+  return d;
+}
+function draw(revealDealer){
+  const pc = $('pCards'), dc = $('dCards');
+  // перерисовываем только новые карты, чтобы анимация раздачи шла по одной
+  if (pc.children.length > P.length) pc.innerHTML = '';
+  for (let i = pc.children.length; i < P.length; i++) { const e = cardEl(P[i]); e.style.zIndex = 50 - i; pc.appendChild(e); }
+  if (revealDealer && dc.querySelector('.back')) dc.innerHTML = '';
+  if (dc.children.length > D.length) dc.innerHTML = '';
+  for (let i = dc.children.length; i < D.length; i++) { const e = cardEl(D[i], !revealDealer && i === 1); e.style.zIndex = 50 - i; dc.appendChild(e); }
+  const pt = total(P), dt = revealDealer ? total(D) : (D[0] ? D[0].power : 0);
+  $('pScore').textContent = P.length ? pt : '–';
+  $('pScore').className = 'score' + (pt > 21 ? ' bust' : pt === 21 ? ' snap' : '');
+  $('dScore').textContent = D.length ? (revealDealer ? dt : dt + ' + ?') : '–';
+  $('dScore').className = 'score' + (revealDealer && dt > 21 ? ' bust' : '');
+}
+function buttons(){
+  const idle = !playing && !busy;
+  $('bDeal').disabled = !idle || bet === 0;
+  $('bHit').disabled = !playing || busy;
+  $('bStand').disabled = !playing || busy;
+  $('bDouble').disabled = !playing || busy || P.length !== 2 || st.bal < bet * 2;
+  document.querySelectorAll('.chip').forEach(c => c.disabled = !idle || bet + +c.dataset.v > st.bal);
+}
+function take(){ if (!deck.length) deck = shuffle(POOL); return deck.pop(); }
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+async function deal(){
+  if (bet === 0 || playing) return;
+  deck = shuffle(POOL).slice(0, 52);
+  P = []; D = []; $('pCards').innerHTML = ''; $('dCards').innerHTML = '';
+  playing = true; busy = true; buttons(); msg('');
+  for (const who of [P, D, P, D]) { who.push(take()); draw(false); await sleep(220); }
+  busy = false; buttons();
+  const pt = total(P), dt = total(D);
+  if (pt === 21 || dt === 21) { await sleep(400); return finish(pt === 21 && dt === 21 ? 'push' : pt === 21 ? 'snap' : 'lose'); }
+  msg('Ещё или хватит?');
+}
+async function hit(){
+  if (!playing || busy) return;
+  P.push(take()); draw(false); buttons();
+  const pt = total(P);
+  if (pt > 21) return finish('bust');
+  if (pt === 21) return dealerTurn();
+}
+async function dealerTurn(){
+  busy = true; buttons();
+  await sleep(350); draw(true);
+  while (total(D) < 17) { await sleep(600); D.push(take()); draw(true); }
+  await sleep(250);
+  const pt = total(P), dt = total(D);
+  finish(dt > 21 || pt > dt ? 'win' : dt > pt ? 'lose' : 'push');
+}
+async function double(){
+  if (!playing || busy || P.length !== 2 || st.bal < bet * 2) return;
+  bet *= 2; money();
+  P.push(take()); draw(false);
+  if (total(P) > 21) return finish('bust');
+  dealerTurn();
+}
+function finish(res){
+  playing = false; busy = false; draw(true);
+  const pt = total(P), dt = total(D);
+  if (res === 'snap') { const w = Math.floor(bet * 1.5); st.bal += w; st.w++; msg(`Снап! 21 с раздачи · +${w}`, 'win'); }
+  else if (res === 'win') { st.bal += bet; st.w++; msg(dt > 21 ? `Дилер перебрал (${dt}) · +${bet}` : `Победа ${pt} : ${dt} · +${bet}`, 'win'); }
+  else if (res === 'bust') { st.bal -= bet; st.l++; msg(`Перебор (${pt}) · −${bet}`, 'lose'); }
+  else if (res === 'lose') { st.bal -= bet; st.l++; msg(dt === 21 && D.length === 2 ? `У дилера Снап · −${bet}` : `Дилер выиграл ${dt} : ${pt} · −${bet}`, 'lose'); }
+  else { st.p++; msg(`Ничья ${pt} : ${dt}`, 'push'); }
+  // ставка остаётся на столе для следующей раздачи, если хватает денег
+  if (bet > st.bal) bet = 0;
+  if (st.bal <= 0) { st.bal = START; bet = 0; setTimeout(() => msg('Баланс пополнен до ' + START + ' — удачи!', 'info'), 1800); }
+  save(); money(); buttons();
+}
+
+$('chips').addEventListener('click', e => {
+  const c = e.target.closest('.chip'); if (!c || playing || busy) return;
+  const v = +c.dataset.v; if (bet + v > st.bal) return;
+  bet += v; money(); buttons();
+  if (!P.length) msg('Ставка ' + bet + ' — жми «Раздать»');
+});
+$('bClearBet').onclick = e => { e.preventDefault(); if (!playing) { bet = 0; money(); buttons(); } };
+$('bDeal').onclick = deal; $('bHit').onclick = hit; $('bStand').onclick = () => playing && !busy && dealerTurn(); $('bDouble').onclick = double;
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k === 'enter') { e.preventDefault(); if (!playing) deal(); }
+  if (k === 'h' || k === 'р') hit();
+  if (k === 's' || k === 'ы') playing && !busy && dealerTurn();
+  if (k === 'd' || k === 'в') double();
+});
+
+money(); buttons();
+MSF.loadCards().then(d => {
+  POOL = d.cards.filter(c => c.power >= 1 && c.power <= 11);
+  if (POOL.length < 20) throw new Error('мало подходящих карт');
+  msg('Поставь фишки и жми «Раздать»');
+  buttons();
+}).catch(err => msg('Не удалось загрузить карты: ' + err.message, 'lose'));
+})();
+</script>
+</body>
+</html>

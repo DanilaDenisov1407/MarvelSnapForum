@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Слот у Баки — Marvel Snap Forum</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  body{background:linear-gradient(rgba(8,6,18,.72),rgba(8,6,18,.88)), url('../assets/img/slot-bg.webp') center/cover fixed, var(--void)}
+  .wrap{max-width:760px; margin:24px auto 50px; padding:0 14px}
+  .cab{border-radius:28px; padding:22px clamp(12px,3vw,28px) 24px; text-align:center;
+    background:linear-gradient(180deg,rgba(20,12,40,.94),rgba(10,6,22,.96)); border:3px solid #ffcf4a;
+    box-shadow:0 0 0 6px rgba(255,207,74,.12), 0 0 60px rgba(255,190,40,.25), 0 30px 70px rgba(0,0,0,.7)}
+  .cab h1{font-family:'Comicraft',var(--display); font-style:italic; font-size:clamp(30px,6vw,48px); margin:0; line-height:1;
+    background:linear-gradient(180deg,#fff6c9,#ffcf4a 55%,#ff8a00); -webkit-background-clip:text; background-clip:text; color:transparent;
+    filter:drop-shadow(0 3px 12px rgba(255,170,0,.35))}
+  .cab .sub{color:var(--ink-dim); font-size:14px; margin:6px 0 16px}
+  .top{display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; margin-bottom:14px}
+  .pill{background:rgba(255,255,255,.05); border:1px solid rgba(255,207,74,.25); border-radius:12px; padding:6px 14px; text-align:left}
+  .pill span{display:block; font-family:var(--mono); font-size:10.5px; letter-spacing:1.5px; text-transform:uppercase; color:var(--ink-faint)}
+  .pill b{font-family:var(--display); font-size:24px; color:#ffcf4a}
+
+  .reels{display:grid; grid-template-columns:repeat(3,1fr); gap:clamp(6px,1.6vw,14px); padding:12px; border-radius:20px;
+    background:#05040a; box-shadow:inset 0 0 30px rgba(0,0,0,.9); border:2px solid rgba(255,207,74,.45); position:relative}
+  .reels::after{content:''; position:absolute; left:6px; right:6px; top:50%; height:2px; background:linear-gradient(90deg,transparent,rgba(255,77,109,.55),transparent); pointer-events:none}
+  .reel{position:relative; aspect-ratio:1/1.05; overflow:hidden; border-radius:14px; background:radial-gradient(circle at 50% 40%,#1d1540,#0a0716)}
+  .reel::before,.reel::after{content:''; position:absolute; left:0; right:0; height:22%; z-index:2; pointer-events:none}
+  .reel::before{top:0; background:linear-gradient(#05040a,transparent)} .reel::after{bottom:0; background:linear-gradient(transparent,#05040a)}
+  .strip{position:absolute; left:0; right:0; top:0; will-change:transform}
+  .sym{display:grid; place-items:center; padding:6%}
+  .sym img{width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 6px 10px rgba(0,0,0,.6))}
+  .sym .ph{width:80%; aspect-ratio:.8; border-radius:12px; background:linear-gradient(160deg,#3a2a7a,#18113a); border:3px solid #ffcf4a; display:grid; place-items:center; font-weight:800; padding:6px; font-size:14px}
+  .reel.hit{box-shadow:0 0 0 3px #ffcf4a, 0 0 30px rgba(255,207,74,.7)}
+
+  .result{min-height:58px; display:grid; place-items:center; margin:14px 0 6px; font-family:var(--display); font-weight:700; text-transform:uppercase;
+    font-size:clamp(18px,3.4vw,26px); letter-spacing:.5px}
+  .result.win{color:#ffcf4a; animation:pulse .5s ease 3} .result.jack{color:#ff5f2e; animation:pulse .35s ease 6} .result.near{color:#ff9f43} .result.lose{color:var(--ink-faint); font-family:var(--body); text-transform:none; font-size:16px; font-weight:600}
+  @keyframes pulse{50%{transform:scale(1.07)}}
+  .ctrl{display:flex; gap:10px; justify-content:center; align-items:center; flex-wrap:wrap}
+  .bets{display:flex; gap:6px; background:rgba(255,255,255,.04); border:1px solid var(--line); border-radius:12px; padding:5px}
+  .bets button{border:0; border-radius:9px; padding:9px 14px; background:transparent; color:var(--ink-dim); font-weight:800; cursor:pointer}
+  .bets button.on{background:#ffcf4a; color:#241503}
+  .spin{font-size:20px; padding:16px 54px; border-radius:16px; text-transform:uppercase; letter-spacing:1px}
+  .pay{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:18px}
+  @media (max-width:560px){ .pay{grid-template-columns:1fr} }
+  .pay div{background:rgba(255,255,255,.04); border:1px solid var(--line-soft); border-radius:12px; padding:8px 10px; font-size:13px; color:var(--ink-dim)}
+  .pay b{display:block; font-family:var(--display); font-size:20px; color:#ffcf4a}
+  .stats{margin-top:12px; font-family:var(--mono); font-size:12px; color:var(--ink-faint); display:flex; gap:16px; justify-content:center; flex-wrap:wrap}
+  .stats a{color:var(--ink-dim)}
+  .conf{position:fixed; top:-12px; z-index:90; pointer-events:none; animation:fall linear forwards}
+  @keyframes fall{to{transform:translateY(105vh) rotate(720deg); opacity:.2}}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="home" href="../"><span class="arrow">←</span><span class="logo">Marvel Snap Forum</span></a>
+  <span class="title">Слот у Баки</span>
+</nav>
+
+<div class="wrap">
+  <div class="cab">
+    <h1>Слот у Баки</h1>
+    <p class="sub">Три варианта одного героя — победа. Три одинаковых варианта — джекпот!</p>
+    <div class="top">
+      <div class="pill"><span>Кубы</span><b id="bal">3000</b></div>
+      <div class="pill"><span>Последний выигрыш</span><b id="last">—</b></div>
+    </div>
+    <div class="reels" id="reels">
+      <div class="reel"><div class="strip"></div></div>
+      <div class="reel"><div class="strip"></div></div>
+      <div class="reel"><div class="strip"></div></div>
+    </div>
+    <div class="result lose" id="res">Загружаю героев…</div>
+    <div class="ctrl">
+      <div class="bets" id="bets"></div>
+      <button class="btn gold spin" id="spin" disabled>Крутить</button>
+    </div>
+    <div class="pay">
+      <div><b>×2</b>Два одинаковых героя</div>
+      <div><b>×12</b>Три варианта одного героя</div>
+      <div><b>×75</b>Джекпот: три одинаковых варианта</div>
+    </div>
+    <div class="stats">
+      <span>Спинов: <b id="sSp">0</b></span><span>Побед: <b id="sW">0</b></span><span>Лучший выигрыш: <b id="sBest">0</b></span>
+      <a href="#" id="reroll">сменить героев</a>
+    </div>
+  </div>
+  <p class="muted" style="text-align:center; font-size:13px; margin-top:14px">Игра на виртуальные кубы ради веселья, кубы хранятся в этом браузере. Пробел — крутить.</p>
+</div>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const { esc, store, shuffle, toast } = MSF;
+const START = 3000, HEROES = 8, VARIANTS = 3, BETS = [10, 25, 50, 100];
+const PAY = { pair: 2, three: 12, jackpot: 75 };
+const st = store.get('msf.slot', { bal: START, spins: 0, wins: 0, best: 0, bet: 25 });
+let ALL = [], heroes = [], spinning = false;
+const reels = [...document.querySelectorAll('.reel')];
+const current = [null, null, null];
+
+function ui(){
+  $('bal').textContent = st.bal; $('sSp').textContent = st.spins; $('sW').textContent = st.wins; $('sBest').textContent = st.best;
+  document.querySelectorAll('#bets button').forEach(b => b.classList.toggle('on', +b.dataset.v === st.bet));
+  $('spin').disabled = spinning || !heroes.length;
+  store.set('msf.slot', st);
+}
+BETS.forEach(v => {
+  const b = document.createElement('button'); b.textContent = v; b.dataset.v = v;
+  b.onclick = () => { if (!spinning) { st.bet = v; ui(); } };
+  $('bets').appendChild(b);
+});
+function result(t, cls){ const r = $('res'); r.textContent = t; r.className = 'result ' + cls; }
+
+function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(true); i.onerror = () => res(false); i.src = src; setTimeout(() => res(false), 8000); }); }
+
+// набираем героев для сессии: у каждого до 3 вариантов, которые реально загрузились
+async function pickHeroes(){
+  spinning = true; ui(); result('Тасую героев…', 'lose');
+  const cand = shuffle(ALL.filter(c => c.variants.length >= VARIANTS)).concat(shuffle(ALL.filter(c => c.t)));
+  const out = [], seen = new Set();
+  const tryHero = async c => {
+    const urls = shuffle(c.variants).slice(0, VARIANTS + 2);
+    const ok = (await Promise.all(urls.map(loadImg))).map((v, i) => v && urls[i]).filter(Boolean).slice(0, VARIANTS);
+    if (!ok.length && c.t) ok.push(c.thumb);           // если варианты не грузятся — базовый арт с сайта
+    return ok.length ? { id: c.id, name: c.name, imgs: ok } : null;
+  };
+  const queue = cand.filter(c => !seen.has(c.id) && seen.add(c.id));
+  // проверяем пачками параллельно, чтобы не ждать каждую картинку по очереди
+  for (let i = 0; i < queue.length && out.length < HEROES; i += HEROES) {
+    const got = (await Promise.all(queue.slice(i, i + HEROES).map(tryHero))).filter(Boolean);
+    got.forEach(h => { if (out.length < HEROES && !out.some(o => o.id === h.id)) out.push(h); });
+  }
+  heroes = out;
+  spinning = false;
+  if (!heroes.length) { result('Не удалось загрузить картинки героев', 'lose'); ui(); return; }
+  reels.forEach((r, i) => setReel(i, randomSym()));
+  result('Делай ставку и крути!', 'lose'); ui();
+}
+function randomSym(){
+  const h = heroes[Math.floor(Math.random() * heroes.length)];
+  return { hero: h, img: h.imgs[Math.floor(Math.random() * h.imgs.length)] };
+}
+function symEl(s, h){
+  const d = document.createElement('div'); d.className = 'sym'; d.style.height = h + 'px';
+  const img = new Image(); img.src = s.img; img.alt = s.hero.name; img.title = s.hero.name;
+  img.onerror = () => img.replaceWith(Object.assign(document.createElement('div'), { className: 'ph', textContent: s.hero.name }));
+  d.appendChild(img); return d;
+}
+function setReel(i, s){
+  const strip = reels[i].firstElementChild, h = reels[i].clientHeight;
+  strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+  strip.innerHTML = ''; strip.appendChild(symEl(s, h)); current[i] = s;
+}
+
+function spin(){
+  if (spinning || !heroes.length) return;
+  if (st.bal < st.bet) { toast('Не хватает кубов на ставку', 'err'); return; }
+  spinning = true; st.bal -= st.bet; st.spins++; ui();
+  reels.forEach(r => r.classList.remove('hit'));
+  result('Крутим…', 'lose');
+  const final = [randomSym(), randomSym(), randomSym()];
+  const mobile = innerWidth < 560;
+  const done = reels.map((r, i) => new Promise(resolve => {
+    const strip = r.firstElementChild, h = r.clientHeight;
+    const n = 18 + i * 7;
+    strip.style.transition = 'none'; strip.style.transform = 'translateY(0)';
+    strip.innerHTML = '';
+    strip.appendChild(symEl(current[i], h));
+    for (let k = 0; k < n; k++) strip.appendChild(symEl(randomSym(), h));
+    strip.appendChild(symEl(final[i], h));
+    void strip.offsetHeight;  // фиксируем стартовую позицию перед анимацией
+    const dur = (mobile ? 1.1 : 1.4) + i * 0.55;
+    strip.style.transition = `transform ${dur}s cubic-bezier(.12,.7,.18,1)`;
+    strip.style.transform = `translateY(${-(n + 1) * h}px)`;
+    setTimeout(() => { setReel(i, final[i]); resolve(); }, dur * 1000 + 60);
+  }));
+  Promise.all(done).then(() => finish(final));
+}
+
+function finish(f){
+  spinning = false;
+  const [a, b, c] = f, ids = f.map(s => s.hero.id);
+  let mult = 0, text, cls = 'lose', hit = [];
+  if (a.img === b.img && b.img === c.img && a.hero.imgs.length > 1) {
+    mult = PAY.jackpot; cls = 'jack'; text = `Джекпот! Три одинаковых ${a.hero.name}`; hit = [0, 1, 2]; confetti(110);
+  } else if (ids[0] === ids[1] && ids[1] === ids[2]) {
+    mult = PAY.three; cls = 'win'; text = `Победа! Три ${a.hero.name}`; hit = [0, 1, 2]; confetti(60);
+  } else if (ids[0] === ids[1] || ids[1] === ids[2] || ids[0] === ids[2]) {
+    mult = PAY.pair; cls = 'near';
+    hit = ids[0] === ids[1] ? [0, 1] : ids[1] === ids[2] ? [1, 2] : [0, 2];
+    text = `Пара: ${f[hit[0]].hero.name}`;
+  } else {
+    const ph = ['Мимо! Бака-машина не жалеет', 'Не повезло — попробуй ещё', 'Слот смеётся над тобой', 'Облом! Карты не в твою пользу'];
+    text = ph[Math.floor(Math.random() * ph.length)];
+  }
+  hit.forEach(i => reels[i].classList.add('hit'));
+  if (mult) {
+    const win = st.bet * mult; st.bal += win; st.best = Math.max(st.best, win);
+    if (mult > PAY.pair) st.wins++;
+    text += ` · +${win}`; $('last').textContent = '+' + win;
+  } else $('last').textContent = '—';
+  result(text, cls);
+  if (st.bal < BETS[0]) { st.bal = 1000; setTimeout(() => result('Бака подкинул 1000 кубов — крути дальше', 'lose'), 1600); }
+  ui();
+}
+
+function confetti(n){
+  const colors = ['#ffcf4a', '#ff5f2e', '#38e8e0', '#ff4fd8', '#9b5cff'];
+  for (let i = 0; i < n; i++) {
+    const d = document.createElement('div'); d.className = 'conf';
+    const s = 6 + Math.random() * 8;
+    Object.assign(d.style, { left: Math.random() * 100 + 'vw', width: s + 'px', height: s + 'px', background: colors[i % colors.length],
+      borderRadius: Math.random() > .5 ? '50%' : '2px', animationDuration: (1.6 + Math.random() * 1.8) + 's', animationDelay: Math.random() * .4 + 's' });
+    document.body.appendChild(d); d.addEventListener('animationend', () => d.remove());
+  }
+}
+
+$('spin').onclick = spin;
+$('reroll').onclick = e => { e.preventDefault(); if (!spinning) pickHeroes(); };
+document.addEventListener('keydown', e => { if (e.code === 'Space' && !e.target.matches('input,textarea,button')) { e.preventDefault(); spin(); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { if (!spinning) current.forEach((s, i) => s && setReel(i, s)); }, 200); });
+
+ui();
+MSF.loadCards().then(d => { ALL = d.cards; return pickHeroes(); })
+  .catch(err => result('Не удалось загрузить карты: ' + err.message, 'lose'));
+})();
+</script>
+</body>
+</html>

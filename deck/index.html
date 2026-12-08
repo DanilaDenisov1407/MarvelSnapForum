@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Конструктор колод — Marvel Snap Forum</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .layout{display:grid; grid-template-columns:420px 1fr; gap:22px; align-items:start}
+  @media (max-width:960px){ .layout{grid-template-columns:1fr} }
+  .deckcol{position:sticky; top:76px}
+  @media (max-width:960px){ .deckcol{position:static} }
+
+  .deckname{font-family:var(--display); font-weight:700; font-size:22px; text-transform:uppercase; background:transparent; border:0;
+    border-bottom:1px dashed var(--line); color:var(--ink); width:100%; padding:2px 0 6px; outline:none; margin-bottom:12px}
+  .deckname:focus{border-bottom-color:var(--purple)}
+  .slots{display:grid; grid-template-columns:repeat(4,1fr); gap:8px}
+  .dslot{aspect-ratio:1; border-radius:12px; border:1.5px dashed var(--line); background:rgba(255,255,255,.02); position:relative; display:grid; place-items:center;
+    color:var(--ink-faint); font-family:var(--mono); font-size:12px; overflow:visible}
+  .dslot.filled{border:0; background:none; cursor:pointer}
+  .dslot img{width:118%; height:118%; object-fit:contain; position:absolute; inset:-9%; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); transition:transform .15s}
+  .dslot.filled:hover img{transform:scale(1.05) rotate(-2deg)}
+  .dslot.filled:hover::after{content:'✕'; position:absolute; top:-4px; right:-4px; width:22px; height:22px; border-radius:50%; background:var(--red); color:#fff;
+    display:grid; place-items:center; font-size:12px; z-index:2}
+  .dslot .nm{position:absolute; inset:auto 0 -2px; font-size:10px; text-align:center; color:#fff; text-shadow:0 1px 3px #000; z-index:1; line-height:1.1; padding:0 2px}
+
+  .stats{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:14px 0}
+  .st{background:var(--void-2); border:1px solid var(--line-soft); border-radius:12px; padding:8px 10px}
+  .st b{display:block; font-family:var(--display); font-size:22px; line-height:1.1}
+  .st span{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint)}
+  .curve{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:end; height:96px; padding:0 2px; margin-bottom:22px}
+  .curve div{background:linear-gradient(180deg,var(--cyan),#1786a6); border-radius:5px 5px 2px 2px; position:relative; min-height:3px; transition:height .25s}
+  .curve div::before{content:attr(data-n); position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; font-family:var(--mono); color:var(--ink-dim)}
+  .curve div::after{content:attr(data-c); position:absolute; bottom:-19px; left:0; right:0; text-align:center; font-size:11px; font-family:var(--mono); color:var(--ink-faint)}
+  .acts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .acts .wide{grid-column:1/-1}
+
+  .filters{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:12px; align-items:center}
+  .filters .input{width:auto}
+  .search{flex:1 1 220px}
+  .chips{display:flex; gap:4px; flex-wrap:wrap}
+  .chip{min-width:34px; height:34px; padding:0 8px; border-radius:9px; border:1px solid var(--line); background:var(--void-2); color:var(--ink-dim); cursor:pointer; font-weight:700}
+  .chip.on{background:#1a6fd6; border-color:#4aa0ff; color:#fff}
+  .gallery{display:grid; grid-template-columns:repeat(auto-fill,minmax(104px,1fr)); gap:4px 6px; max-height:calc(100vh - 230px); overflow:auto; padding:6px; border-radius:14px;
+    background:rgba(0,0,0,.18); border:1px solid var(--line-soft)}
+  @media (max-width:960px){ .gallery{max-height:none} }
+  .gcard{position:relative; aspect-ratio:1; cursor:pointer; border-radius:10px; transition:transform .12s}
+  .gcard img{width:100%; height:100%; object-fit:contain; display:block}
+  .gcard:hover{transform:translateY(-3px) scale(1.04)}
+  .gcard.in{opacity:.28}
+  .gcard.in::after{content:'В колоде'; position:absolute; inset:auto 0 40%; text-align:center; font-size:11px; font-weight:800; color:#fff; text-shadow:0 1px 3px #000}
+  .gcard .ph{position:absolute; inset:10%; border-radius:10px; background:var(--panel-2); display:grid; place-items:center; text-align:center; font-size:11px; padding:6px}
+  .count{font-family:var(--mono); font-size:12px; color:var(--ink-faint); margin:4px 2px 8px}
+
+  .tip{position:fixed; z-index:60; max-width:260px; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; padding:10px 12px; font-size:13px;
+    pointer-events:none; box-shadow:0 12px 30px rgba(0,0,0,.6); display:none}
+  .tip b{display:block; margin-bottom:3px}
+  .tip .cp{font-family:var(--mono); font-size:11.5px; color:var(--cyan); margin-bottom:4px}
+
+  .modal{position:fixed; inset:0; z-index:80; background:rgba(5,3,12,.78); display:grid; place-items:center; padding:16px}
+  .modal .box{width:min(560px,100%); background:var(--panel); border:1px solid var(--line); border-radius:18px; padding:20px; max-height:90vh; overflow:auto}
+  .modal h3{font-family:var(--display); text-transform:uppercase; margin:0 0 10px; font-size:22px}
+  .saved{display:grid; gap:8px; margin-top:10px}
+  .saved .it{display:flex; gap:10px; align-items:center; background:var(--void-2); border:1px solid var(--line-soft); border-radius:12px; padding:8px 10px}
+  .saved .it .n{flex:1; font-weight:700}
+  .saved .it .m{font-family:var(--mono); font-size:11px; color:var(--ink-faint)}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="home" href="../"><span class="arrow">←</span><span class="logo">Marvel Snap Forum</span></a>
+  <span class="title">Конструктор колод</span>
+</nav>
+
+<div class="page" style="max-width:1320px">
+  <div class="page-head">
+    <div class="eyebrow">Все карты игры · код колоды · картинка</div>
+    <h1 class="h">Конструктор колод</h1>
+    <p class="lead">Кликни по карте, чтобы добавить её в колоду, по карте в колоде — чтобы убрать. Код можно вставить в игре в редакторе колод, а ссылкой — поделиться с друзьями.</p>
+  </div>
+
+  <div class="layout">
+    <section class="deckcol panel">
+      <input class="deckname" id="deckName" value="Моя колода" maxlength="40" aria-label="Название колоды">
+      <div class="slots" id="slots"></div>
+      <div class="stats">
+        <div class="st"><b id="sCount">0/12</b><span>Карт</span></div>
+        <div class="st"><b id="sAvg">0</b><span>Средняя цена</span></div>
+        <div class="st"><b id="sPow">0</b><span>Сила всего</span></div>
+      </div>
+      <span class="label">Кривая стоимости</span>
+      <div class="curve" id="curve"></div>
+      <div class="acts">
+        <button class="btn primary" id="bCopy">Копировать код</button>
+        <button class="btn" id="bImport">Вставить код</button>
+        <button class="btn cyan" id="bPng">Сохранить PNG</button>
+        <button class="btn" id="bLink">Ссылка на колоду</button>
+        <button class="btn" id="bSave">Сохранить колоду</button>
+        <button class="btn" id="bSaved">Мои колоды</button>
+        <button class="btn ghost wide" id="bClear">Очистить колоду</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="filters">
+        <input class="input search" id="q" placeholder="Поиск по имени или способности…" autocomplete="off">
+        <select class="input" id="sort">
+          <option value="cost">По стоимости</option>
+          <option value="power">По силе</option>
+          <option value="name">По имени</option>
+        </select>
+      </div>
+      <div class="filters">
+        <span class="label" style="margin:0">Цена</span>
+        <div class="chips" id="costChips"></div>
+        <span class="label" style="margin:0 0 0 8px">Сила</span>
+        <div class="chips" id="powChips"></div>
+      </div>
+      <div class="count" id="count">Загрузка карт…</div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const { esc, toast, store } = MSF;
+const COSTS = ['0','1','2','3','4','5','6+'];
+const POWS = ['≤0','1','2','3','4','5','6','7','8','9+'];
+let CARDS = [], BY = {};
+let deck = [];                          // массив id карт (до 12)
+const flt = { q:'', cost:new Set(), pow:new Set(), sort:'cost' };
+
+// ---------- фильтры ----------
+function mkChips(box, list, set){
+  list.forEach(v => {
+    const b = document.createElement('button'); b.className = 'chip'; b.textContent = v;
+    b.onclick = () => { set.has(v) ? set.delete(v) : set.add(v); b.classList.toggle('on'); renderGallery(); };
+    box.appendChild(b);
+  });
+}
+mkChips($('costChips'), COSTS, flt.cost);
+mkChips($('powChips'), POWS, flt.pow);
+$('q').addEventListener('input', e => { flt.q = e.target.value.trim().toLowerCase(); renderGallery(); });
+$('sort').onchange = e => { flt.sort = e.target.value; renderGallery(); };
+
+const costKey = c => c.cost >= 6 ? '6+' : String(c.cost);
+const powKey = c => c.power <= 0 ? '≤0' : c.power >= 9 ? '9+' : String(c.power);
+
+function filtered(){
+  const list = CARDS.filter(c =>
+    (!flt.q || c.name.toLowerCase().includes(flt.q) || c.ability.toLowerCase().includes(flt.q)) &&
+    (!flt.cost.size || flt.cost.has(costKey(c))) &&
+    (!flt.pow.size || flt.pow.has(powKey(c))));
+  const s = flt.sort;
+  list.sort((a, b) => s === 'name' ? a.name.localeCompare(b.name) : (a[s] - b[s]) || a.name.localeCompare(b.name));
+  return list;
+}
+
+// ---------- галерея ----------
+function cardImg(c, cls){
+  const img = new Image(); img.loading = 'lazy'; img.alt = c.name; img.src = c.thumb; if (cls) img.className = cls;
+  img.onerror = () => { if (img.src !== c.artUrl && c.thumb !== c.artUrl) { img.src = c.artUrl; } else { img.replaceWith(Object.assign(document.createElement('div'), {className:'ph', innerHTML:`<span>${esc(c.name)}<br>${c.cost} / ${c.power}</span>`})); } };
+  return img;
+}
+function renderGallery(){
+  const g = $('gallery'); g.innerHTML = '';
+  const list = filtered();
+  $('count').textContent = `Найдено карт: ${list.length} из ${CARDS.length}`;
+  const frag = document.createDocumentFragment();
+  list.forEach(c => {
+    const d = document.createElement('div'); d.className = 'gcard' + (deck.includes(c.id) ? ' in' : ''); d.dataset.id = c.id;
+    d.appendChild(cardImg(c));
+    frag.appendChild(d);
+  });
+  g.appendChild(frag);
+}
+$('gallery').addEventListener('click', e => {
+  const el = e.target.closest('.gcard'); if (!el) return;
+  const id = el.dataset.id;
+  if (deck.includes(id)) { remove(id); return; }
+  if (deck.length >= 12) { toast('В колоде уже 12 карт', 'err'); return; }
+  deck.push(id); update();
+});
+
+// подсказка со способностью
+const tip = $('tip');
+document.addEventListener('mouseover', e => {
+  const el = e.target.closest('.gcard, .dslot.filled'); if (!el) { tip.style.display = 'none'; return; }
+  const c = BY[el.dataset.id]; if (!c) return;
+  tip.innerHTML = `<b>${esc(c.name)}</b><div class="cp">Цена ${c.cost} · Сила ${c.power}</div>${esc(c.ability || 'Без способности')}`;
+  tip.style.display = 'block';
+});
+document.addEventListener('mousemove', e => {
+  if (tip.style.display !== 'block') return;
+  const x = Math.min(e.clientX + 16, innerWidth - 280), y = Math.min(e.clientY + 16, innerHeight - tip.offsetHeight - 10);
+  tip.style.left = x + 'px'; tip.style.top = y + 'px';
+});
+
+// ---------- колода ----------
+function remove(id){ deck = deck.filter(x => x !== id); update(); }
+function sortedDeck(){ return deck.map(id => BY[id]).filter(Boolean).sort((a, b) => a.cost - b.cost || a.name.localeCompare(b.name)); }
+
+function update(){
+  const box = $('slots'); box.innerHTML = '';
+  const cards = sortedDeck();
+  for (let i = 0; i < 12; i++) {
+    const c = cards[i], d = document.createElement('div');
+    d.className = 'dslot' + (c ? ' filled' : '');
+    if (c) { d.dataset.id = c.id; d.appendChild(cardImg(c)); d.onclick = () => remove(c.id); }
+    else d.textContent = i + 1;
+    box.appendChild(d);
+  }
+  $('sCount').textContent = `${cards.length}/12`;
+  $('sAvg').textContent = cards.length ? (cards.reduce((s, c) => s + c.cost, 0) / cards.length).toFixed(1) : '0';
+  $('sPow').textContent = cards.reduce((s, c) => s + c.power, 0);
+  const counts = COSTS.map(k => cards.filter(c => costKey(c) === k).length), max = Math.max(1, ...counts);
+  $('curve').innerHTML = counts.map((n, i) => `<div style="height:${n / max * 100}%" data-n="${n || ''}" data-c="${COSTS[i]}"></div>`).join('');
+  document.querySelectorAll('.gcard').forEach(g => g.classList.toggle('in', deck.includes(g.dataset.id)));
+  store.set('msf.deck.current', { name: $('deckName').value, cards: deck });
+}
+$('deckName').addEventListener('input', update);
+
+// ---------- код колоды ----------
+// Классический формат Marvel Snap: base64 от {"Cards":[{"CardDefId":"..."}]} + список карт в комментариях
+function b64enc(str){ return btoa(String.fromCharCode(...new TextEncoder().encode(str))); }
+function b64dec(s){ return new TextDecoder().decode(Uint8Array.from(atob(s), ch => ch.charCodeAt(0))); }
+function deckCode(){
+  const cards = sortedDeck();
+  const json = JSON.stringify({ Name: $('deckName').value || 'Deck', Cards: cards.map(c => ({ CardDefId: c.id })) });
+  return cards.map(c => `# (${c.cost}) ${c.name}`).join('\n') + '\n#\n' + b64enc(json) +
+    '\n#\n# To use this deck, copy it to your clipboard and paste it from the deck editing menu in MARVEL SNAP.';
+}
+function parseCode(text){
+  // 1) ищем base64-строку с JSON
+  for (const tok of text.split(/\s+/)) {
+    if (tok.length < 16 || !/^[A-Za-z0-9+/=_-]+$/.test(tok)) continue;
+    try {
+      const obj = JSON.parse(b64dec(tok.replace(/-/g, '+').replace(/_/g, '/')));
+      const ids = (obj.Cards || obj.cards || []).map(c => c.CardDefId || c.cardDefId || c).filter(id => BY[id]);
+      if (ids.length) return { ids, name: obj.Name };
+    } catch { /* следующий */ }
+  }
+  // 2) запасной путь — строки «# (3) Имя карты»
+  const byName = {}; CARDS.forEach(c => byName[c.name.toLowerCase()] = c.id);
+  const ids = [];
+  text.split('\n').forEach(line => { const m = line.match(/^#\s*\(\d+\)\s*(.+)$/); if (m && byName[m[1].trim().toLowerCase()]) ids.push(byName[m[1].trim().toLowerCase()]); });
+  return ids.length ? { ids } : null;
+}
+function loadDeck(ids, name){
+  deck = [...new Set(ids)].filter(id => BY[id]).slice(0, 12);
+  if (name) $('deckName').value = name;
+  update();
+}
+
+async function copyText(t, okMsg){
+  try { await navigator.clipboard.writeText(t); toast(okMsg, 'ok'); }
+  catch { prompt('Скопируй вручную:', t); }
+}
+$('bCopy').onclick = () => {
+  if (deck.length !== 12) { toast(`В колоде ${deck.length} из 12 карт — игра примет только полную колоду`, 'err'); if (!deck.length) return; }
+  copyText(deckCode(), 'Код колоды скопирован');
+};
+$('bLink').onclick = () => {
+  if (!deck.length) return toast('Колода пустая', 'err');
+  const u = location.origin + location.pathname + '#d=' + encodeURIComponent(deck.join(',')) + '&n=' + encodeURIComponent($('deckName').value);
+  copyText(u, 'Ссылка скопирована');
+};
+$('bClear').onclick = () => { deck = []; update(); };
+
+function modal(html){
+  const m = document.createElement('div'); m.className = 'modal';
+  m.innerHTML = `<div class="box">${html}</div>`;
+  m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) m.remove(); });
+  document.body.appendChild(m); return m;
+}
+$('bImport').onclick = () => {
+  const m = modal(`<h3>Вставить код колоды</h3><p class="muted" style="margin-top:0">Вставь код из игры (или весь текст с комментариями).</p>
+    <textarea class="input" rows="7" id="impText"></textarea>
+    <div class="row" style="margin-top:12px; justify-content:flex-end"><button class="btn ghost" data-close>Отмена</button><button class="btn primary" id="impGo">Загрузить</button></div>`);
+  const ta = m.querySelector('#impText'); ta.focus();
+  m.querySelector('#impGo').onclick = () => {
+    const r = parseCode(ta.value);
+    if (!r) { toast('Не удалось разобрать код', 'err'); return; }
+    loadDeck(r.ids, r.name); m.remove(); toast(`Загружено карт: ${deck.length}`, 'ok');
+  };
+};
+
+// сохранённые колоды
+$('bSave').onclick = () => {
+  if (!deck.length) return toast('Колода пустая', 'err');
+  const list = store.get('msf.deck.saved', []);
+  const name = $('deckName').value.trim() || 'Колода';
+  const i = list.findIndex(d => d.name === name);
+  const item = { name, cards: deck.slice(), at: Date.now() };
+  if (i >= 0) list[i] = item; else list.unshift(item);
+  store.set('msf.deck.saved', list.slice(0, 50));
+  toast(i >= 0 ? 'Колода обновлена' : 'Колода сохранена', 'ok');
+};
+$('bSaved').onclick = () => {
+  const draw = m => {
+    const list = store.get('msf.deck.saved', []);
+    m.querySelector('.saved').innerHTML = list.length ? list.map((d, i) => `<div class="it"><div class="n">${esc(d.name)}<div class="m">${d.cards.length} карт · ${new Date(d.at).toLocaleDateString('ru-RU')}</div></div>
+      <button class="btn sm" data-load="${i}">Открыть</button><button class="btn sm ghost" data-del="${i}" title="Удалить">✕</button></div>`).join('')
+      : '<p class="muted">Пока пусто. Собери колоду и нажми «Сохранить колоду».</p>';
+  };
+  const m = modal(`<h3>Мои колоды</h3><p class="muted" style="margin:0">Хранятся в этом браузере.</p><div class="saved"></div>
+    <div class="row" style="margin-top:14px; justify-content:flex-end"><button class="btn" data-close>Закрыть</button></div>`);
+  draw(m);
+  m.addEventListener('click', e => {
+    const list = store.get('msf.deck.saved', []);
+    const l = e.target.dataset.load, d = e.target.dataset.del;
+    if (l != null) { loadDeck(list[l].cards, list[l].name); m.remove(); }
+    if (d != null) { list.splice(+d, 1); store.set('msf.deck.saved', list); draw(m); }
+  });
+};
+
+// ---------- картинка колоды ----------
+function loadImgCors(src){
+  return new Promise(res => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
+}
+$('bPng').onclick = async () => {
+  const cards = sortedDeck(); if (!cards.length) return toast('Колода пустая', 'err');
+  toast('Рисую картинку…');
+  const W = 1200, H = 860, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#1d1145'); bg.addColorStop(1, '#0a0816');
+  g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  const glow = g.createRadialGradient(200, 0, 0, 200, 0, 700); glow.addColorStop(0, 'rgba(155,92,255,.35)'); glow.addColorStop(1, 'transparent');
+  g.fillStyle = glow; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#fff'; g.font = '700 54px Oswald, Impact, sans-serif'; g.textBaseline = 'top';
+  g.fillText(($('deckName').value || 'Колода').toUpperCase(), 50, 40);
+  g.font = '600 22px Manrope, sans-serif'; g.fillStyle = '#a59dcc';
+  g.fillText(`Средняя цена ${$('sAvg').textContent} · Сила ${$('sPow').textContent}`, 52, 108);
+  const imgs = await Promise.all(cards.map(c => c.t ? loadImgCors(c.thumb) : loadImgCors(c.artUrl)));
+  const cw = 190, gapX = 12, ox = 40, oy = 160;
+  cards.forEach((c, i) => {
+    const x = ox + (i % 4) * (cw + gapX), y = oy + Math.floor(i / 4) * (cw + 20);
+    if (imgs[i]) g.drawImage(imgs[i], x, y, cw, cw);
+    else {
+      g.fillStyle = '#231c44'; g.beginPath(); g.roundRect(x + 20, y + 10, cw - 40, cw - 20, 14); g.fill();
+      g.fillStyle = '#fff'; g.font = '800 17px Manrope, sans-serif'; g.textAlign = 'center';
+      g.fillText(c.name, x + cw / 2, y + cw / 2 - 10, cw - 50); g.fillStyle = '#38e8e0'; g.fillText(`${c.cost} / ${c.power}`, x + cw / 2, y + cw / 2 + 16); g.textAlign = 'left';
+    }
+  });
+  // кривая
+  const counts = COSTS.map(k => cards.filter(c => costKey(c) === k).length), max = Math.max(1, ...counts);
+  const cx = 880, cy = 260, ch = 240, bw = 34;
+  g.fillStyle = '#efeaff'; g.font = '700 28px Oswald, Impact, sans-serif'; g.fillText('КРИВАЯ', cx, 175);
+  counts.forEach((n, i) => {
+    const h = n / max * ch, x = cx + i * (bw + 8);
+    g.fillStyle = '#38e8e0'; g.beginPath(); g.roundRect(x, cy + ch - h, bw, Math.max(h, 3), [6, 6, 2, 2]); g.fill();
+    g.fillStyle = '#a59dcc'; g.font = '600 18px Manrope, sans-serif'; g.textAlign = 'center';
+    g.fillText(COSTS[i], x + bw / 2, cy + ch + 10); if (n) { g.fillStyle = '#fff'; g.fillText(n, x + bw / 2, cy + ch - h - 26); }
+    g.textAlign = 'left';
+  });
+  g.fillStyle = '#6f6798'; g.font = '600 18px Manrope, sans-serif';
+  g.fillText('Marvel Snap Forum · t.me/tgmarvelsnap', 50, H - 46);
+  try {
+    cv.toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      a.download = (($('deckName').value || 'deck').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '_') || 'deck') + '.png';
+      a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+    }, 'image/png');
+  } catch { toast('Не получилось сохранить картинку', 'err'); }
+};
+
+// ---------- старт ----------
+MSF.loadCards().then(d => {
+  CARDS = d.cards; CARDS.forEach(c => BY[c.id] = c);
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('d')) loadDeck(h.get('d').split(','), h.get('n'));
+  else { const cur = store.get('msf.deck.current', null); if (cur) loadDeck(cur.cards || [], cur.name); else update(); }
+  renderGallery();
+}).catch(err => { $('count').textContent = 'Не удалось загрузить базу карт: ' + err.message; });
+})();
+</script>
+</body>
+</html>

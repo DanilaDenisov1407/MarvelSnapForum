@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Генератор вариантов — Marvel Snap Forum</title>
+<link rel="icon" href="../assets/favicon.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;700&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../assets/site.css">
+<style>
+  .layout{display:grid; grid-template-columns:minmax(280px,430px) 1fr; gap:24px; align-items:start}
+  @media (max-width:860px){ .layout{grid-template-columns:1fr} }
+  .stage{position:sticky; top:76px}
+  @media (max-width:860px){ .stage{position:static} }
+  .stage canvas{width:100%; height:auto; display:block; border-radius:18px; box-shadow:0 30px 60px -25px rgba(0,0,0,.8); cursor:grab; touch-action:none; background:#000}
+  .stage canvas.dragging{cursor:grabbing}
+  .stage .hint{font-size:12.5px; color:var(--ink-faint); margin-top:10px; text-align:center}
+  .stage .actions{display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:14px}
+
+  .modes{display:flex; gap:6px; padding:5px; background:var(--void-2); border:1px solid var(--line); border-radius:14px; margin-bottom:16px}
+  .modes button{flex:1; padding:10px; border:0; border-radius:10px; background:transparent; color:var(--ink-dim); cursor:pointer; font-weight:700}
+  .modes button.on{background:linear-gradient(120deg,var(--purple),var(--purple-2)); color:#fff}
+
+  .form{display:grid; grid-template-columns:1fr 1fr; gap:14px}
+  .form .full{grid-column:1/-1}
+  @media (max-width:520px){ .form{grid-template-columns:1fr} }
+  .drop{border:1.5px dashed var(--line); border-radius:14px; padding:18px; text-align:center; cursor:pointer; color:var(--ink-dim);
+    transition:border-color .15s, background .15s}
+  .drop:hover,.drop.over{border-color:var(--purple); background:rgba(155,92,255,.07)}
+  .drop b{color:var(--ink)}
+  .slots{display:grid; grid-template-columns:repeat(3,1fr); gap:10px}
+  .slot{aspect-ratio:1; border:1.5px dashed var(--line); border-radius:12px; display:grid; place-items:center; cursor:pointer; overflow:hidden;
+    position:relative; font-size:12.5px; color:var(--ink-faint); text-align:center; padding:6px; background:var(--void-2)}
+  .slot:hover,.slot.over{border-color:var(--purple)}
+  .slot img{position:absolute; inset:0; width:100%; height:100%; object-fit:contain}
+  .slot .x{position:absolute; top:4px; right:4px; width:22px; height:22px; border-radius:50%; border:0; background:rgba(0,0,0,.7); color:#fff; cursor:pointer; line-height:22px; padding:0; z-index:2}
+  .slot.sel{border-style:solid; border-color:var(--cyan)}
+
+  .rar{display:flex; flex-wrap:wrap; gap:6px}
+  .rar button{border:2px solid transparent; border-radius:9px; padding:6px 10px; cursor:pointer; color:#fff; font-weight:800; font-size:12.5px; text-shadow:0 1px 2px rgba(0,0,0,.5)}
+  .rar button.on{border-color:#fff; box-shadow:0 0 0 2px rgba(255,255,255,.15)}
+  .items{display:grid; gap:8px}
+  .item{display:grid; grid-template-columns:auto 1fr 120px; gap:10px; align-items:center}
+  .item img{width:22px; height:22px}
+  .item .input{padding:7px 10px}
+  .zoom{display:flex; align-items:center; gap:10px}
+  .zoom input[type=range]{flex:1; accent-color:var(--purple)}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <a class="home" href="../"><span class="arrow">←</span><span class="logo">Marvel Snap Forum</span></a>
+  <span class="title">Генератор вариантов</span>
+</nav>
+
+<div class="page">
+  <div class="page-head">
+    <div class="eyebrow">Картинка для поста · 615 × 850</div>
+    <h1 class="h">Генератор вариантов</h1>
+    <p class="lead">Загрузи арт (кнопкой, перетаскиванием или Ctrl+V), заполни поля — и скачай готовую карточку. Арт на превью можно двигать мышью и приближать.</p>
+  </div>
+
+  <div class="layout">
+    <div class="stage">
+      <canvas id="cv" width="615" height="850"></canvas>
+      <div class="hint">Перетаскивай арт мышью / пальцем · колесо мыши — масштаб</div>
+      <div class="actions">
+        <button class="btn primary" id="dl">Скачать PNG</button>
+        <button class="btn" id="copy">Копировать картинку</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="modes" role="tablist">
+        <button class="on" data-mode="variant">Вариант</button>
+        <button data-mode="bundle">Набор</button>
+      </div>
+
+      <div class="form">
+        <!-- изображения -->
+        <div class="full" id="singleWrap">
+          <span class="label">Арт варианта</span>
+          <div class="drop" id="drop"><b>Выбрать файл</b> или перетащить сюда<br><span class="muted" style="font-size:12.5px">PNG / WEBP / JPG · можно вставить из буфера Ctrl+V</span></div>
+        </div>
+        <div class="full" id="multiWrap" hidden>
+          <span class="label">Картинки набора (до 3) — клик по ячейке, чтобы выбрать её для масштаба</span>
+          <div class="slots" id="slots"></div>
+        </div>
+        <input type="file" id="file" accept="image/*" hidden>
+
+        <div class="full zoom">
+          <span class="label" style="margin:0">Масштаб</span>
+          <input type="range" id="zoom" min="40" max="300" value="100">
+          <button class="btn sm ghost" id="fit">По центру</button>
+        </div>
+
+        <div class="full">
+          <span class="label">Стиль редкости</span>
+          <div class="rar" id="rar"></div>
+        </div>
+        <div>
+          <label class="label" for="rarityText">Надпись на плашке</label>
+          <input class="input" id="rarityText" placeholder="по стилю (Rare…)">
+        </div>
+        <div id="authorWrap">
+          <label class="label" for="author">Художник</label>
+          <input class="input" id="author" placeholder="Kim Jacinto">
+        </div>
+        <div>
+          <label class="label" for="price">Цена</label>
+          <input class="input" id="price" inputmode="numeric" placeholder="1200">
+        </div>
+        <div>
+          <label class="label" for="currency">Валюта</label>
+          <select class="input" id="currency">
+            <option value="gold">Золото</option>
+            <option value="usd">Доллары</option>
+            <option value="tokens">Жетоны</option>
+            <option value="credits">Кредиты</option>
+          </select>
+        </div>
+        <div class="full row" style="gap:18px">
+          <label class="check"><input type="checkbox" id="showIcon" checked> Иконка валюты</label>
+          <label class="check"><input type="checkbox" id="showPriceLabel" checked> Подпись «Цена:»</label>
+          <label class="check" id="authorLabelWrap"><input type="checkbox" id="showAuthorLabel" checked> Подпись «Художник:»</label>
+        </div>
+
+        <div class="full" id="itemsWrap" hidden>
+          <span class="label">Содержимое набора (пустые поля не выводятся)</span>
+          <div class="items" id="items"></div>
+        </div>
+
+        <div class="full">
+          <label class="label" for="footer">Подпись внизу</label>
+          <input class="input" id="footer" value="@tgmarvelsnap">
+        </div>
+        <div class="full row">
+          <button class="btn red sm" id="reset">Сбросить всё</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="../assets/common.js"></script>
+<script>
+(function(){
+'use strict';
+const W = 615, H = 850, BORDER = 10, RADIUS = 40;
+const cv = document.getElementById('cv');
+let ctx = cv.getContext('2d');
+const $ = id => document.getElementById(id);
+
+const RARITIES = {
+  'rare':            {name:'Rare',            g:['#e800fe','#9500d0','#380274'], border:'#e800fe'},
+  'super-rare':      {name:'Super Rare',      g:['#69e0e4','#4cbcc7','#17596f'], border:'#69e0e4'},
+  'ultimate':        {name:'Ultimate',        g:['#db2a24','#a81b14','#680d0a'], border:'#db2a24'},
+  'spotlight':       {name:'Spotlight',       g:['#2f56ff','#0549f4','#041abd'], border:'#2f56ff'},
+  'conquest-reward': {name:'Conquest Reward', g:['#39d25a','#1a821a','#0e4f0e'], border:'#28a83a'},
+  'bundle':          {name:'Bundle',          g:['#fff2a6','#ffd700','#b89400'], border:'#e0c400'},
+  'webshop-reward':  {name:'Webshop Reward',  g:['#ffb066','#db8216','#8a4b00'], border:'#db8216'}
+};
+const CURRENCY = {
+  gold:    {icon:'gold',    words:['золото','золота','золота']},
+  usd:     {icon:'usd',     words:['доллар','доллара','долларов']},
+  tokens:  {icon:'tokens',  words:['жетон','жетона','жетонов']},
+  credits: {icon:'credits', words:['кредит','кредита','кредитов']}
+};
+const ITEMS = [
+  {key:'credits', label:'Кредиты',      icon:'credits'},
+  {key:'gold',    label:'Золото',       icon:'gold'},
+  {key:'tokens',  label:'Жетоны',       icon:'tokens'},
+  {key:'boosters',label:'Бустеры',      icon:null},
+  {key:'variant', label:'Вариант карты',icon:null},
+  {key:'avatar',  label:'Аватар',       icon:null},
+  {key:'title',   label:'Титул',        icon:null}
+];
+
+// ---------- загрузка ресурсов ----------
+function loadImg(src){ return new Promise(res => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; }); }
+const res = { icons:{} };
+const ready = Promise.all([
+  loadImg('../assets/img/halftone-bg.webp').then(i => res.bg = i),
+  loadImg('../assets/img/card-preview.webp').then(i => res.preview = i),
+  ...Object.keys(CURRENCY).map(k => loadImg('../assets/img/icons/'+k+'.webp').then(i => res.icons[k] = i)),
+  document.fonts ? Promise.all([document.fonts.load('italic 900 30px Comicraft'), document.fonts.load('900 30px RobotoBlack')]).catch(()=>{}) : null
+]);
+
+// ---------- состояние ----------
+const DEFAULT = () => ({
+  mode:'variant', rarity:'rare', rarityText:'', author:'', price:'', currency:'gold',
+  showIcon:true, showPriceLabel:true, showAuthorLabel:true, footer:'@tgmarvelsnap',
+  single:{img:null, zoom:1, dx:0, dy:0},
+  multi:[{img:null,zoom:1,dx:0,dy:0},{img:null,zoom:1,dx:0,dy:0},{img:null,zoom:1,dx:0,dy:0}],
+  active:0, items:{}
+});
+let S = DEFAULT();
+
+// ---------- утилиты ----------
+const cap = s => String(s).trim().split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+function plural(n, w){ n = Math.abs(n) % 100; const n1 = n % 10; if (n > 10 && n < 20) return w[2]; if (n1 > 1 && n1 < 5) return w[1]; if (n1 === 1) return w[0]; return w[2]; }
+function rr(x, y, w, h, r){ ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function fitFont(text, font, size, maxW){ let s = size; do { ctx.font = font.replace('{s}', s); if (ctx.measureText(text).width <= maxW) break; s -= 1; } while (s > 12); return s; }
+
+// рисует картинку в прямоугольник (contain) с учётом масштаба/сдвига
+function drawArt(slot, x, y, w, h){
+  const img = slot.img || res.preview; if (!img) return;
+  const base = Math.min(w / img.width, h / img.height) * slot.zoom;
+  const dw = img.width * base, dh = img.height * base;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.drawImage(img, x + (w - dw) / 2 + slot.dx * w, y + (h - dh) / 2 + slot.dy * h, dw, dh);
+  ctx.restore();
+}
+
+function drawRarity(cx, y){
+  const r = RARITIES[S.rarity];
+  const text = (S.rarityText.trim() ? cap(S.rarityText) : r.name).toUpperCase();
+  const size = fitFont(text, 'italic 900 {s}px Comicraft', 34, W - 160);
+  ctx.font = `italic 900 ${size}px Comicraft`;
+  const tw = ctx.measureText(text).width, padX = 30, h = size + 22, w = tw + padX * 2;
+  const x = cx - w / 2, skew = Math.tan(20 * Math.PI / 180) * h / 2;
+  const g = ctx.createLinearGradient(0, y, 0, y + h);
+  g.addColorStop(0, r.g[0]); g.addColorStop(.5, r.g[1]); g.addColorStop(1, r.g[2]);
+  // скошенная плашка со скруглёнными углами (как в игре)
+  ctx.save();
+  ctx.translate(cx, y + h / 2); ctx.transform(1, 0, -0.36, 1, 0, 0);
+  ctx.beginPath(); ctx.roundRect(-w / 2, -h / 2, w, h, [4, 22, 4, 22]);
+  ctx.fillStyle = g; ctx.fill();
+  ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.stroke();
+  ctx.restore();
+  ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowOffsetX = 2; ctx.shadowOffsetY = 2;
+  ctx.fillText(text, cx, y + h / 2 + 2);
+  ctx.shadowColor = 'transparent';
+  return h;
+}
+
+function priceText(){
+  const raw = String(S.price).trim() || '1200';
+  const n = parseInt(raw.replace(/\s+/g, ''), 10) || 0;
+  return S.showIcon ? raw : raw + ' ' + plural(n, CURRENCY[S.currency].words);
+}
+
+// строка "Подпись: значение [иконка]" по центру
+function drawLine(parts, y, size){
+  // parts: [{text, color}] | {icon, size}
+  ctx.textBaseline = 'middle';
+  const font = `900 ${size}px RobotoBlack, Arial Black, sans-serif`;
+  ctx.font = font;
+  const gap = 10;
+  const widths = parts.map(p => p.icon ? size * 1.15 : ctx.measureText(p.text).width);
+  let total = widths.reduce((a, b) => a + b, 0) + gap * (parts.length - 1);
+  let scale = Math.min(1, (W - 70) / total);
+  if (scale < 1) { size = Math.floor(size * scale); return drawLine(parts, y, size); }
+  let x = W / 2 - total / 2;
+  parts.forEach((p, i) => {
+    if (p.icon) { const im = res.icons[p.icon]; if (im) ctx.drawImage(im, x, y - size * .58, size * 1.15, size * 1.15); }
+    else { ctx.fillStyle = p.color || '#fff'; ctx.textAlign = 'left'; ctx.fillText(p.text, x, y); }
+    x += widths[i] + gap;
+  });
+}
+
+function frame(){
+  const r = RARITIES[S.rarity];
+  ctx.clearRect(0, 0, W, H);
+  ctx.save(); rr(0, 0, W, H, RADIUS); ctx.clip();
+  ctx.fillStyle = '#05040c'; ctx.fillRect(0, 0, W, H);
+  if (res.bg) { const p = ctx.createPattern(res.bg, 'repeat'); ctx.fillStyle = p; ctx.save(); ctx.scale(.5, .5); ctx.fillRect(0, 0, W * 2, H * 2); ctx.restore(); }
+  ctx.restore();
+  ctx.lineWidth = BORDER; ctx.strokeStyle = r.border;
+  rr(BORDER / 2, BORDER / 2, W - BORDER, H - BORDER, RADIUS - BORDER / 2); ctx.stroke();
+}
+
+function render(){
+  frame();
+  const top = 30, rh = drawRarity(W / 2, top);
+  const priceParts = [];
+  if (S.showPriceLabel) priceParts.push({text:'Цена:'});
+  priceParts.push({text:priceText()});
+  if (S.showIcon) priceParts.push({icon:CURRENCY[S.currency].icon});
+
+  if (S.mode === 'variant') {
+    const artY = top + rh + 14, artH = 560;
+    drawArt(S.single, 20, artY, W - 40, artH);
+    let y = artY + artH + 34;
+    const author = cap(S.author.trim() || 'Kim Jacinto');
+    const ap = S.showAuthorLabel ? [{text:'Художник:'}, {text:author}] : [{text:author}];
+    drawLine(ap, y, 34); y += 52;
+    drawLine(priceParts, y, 34); y += 52;
+    if (S.footer.trim()) drawLine([{text:S.footer.trim(), color:'#7af5f0'}], y, 32);
+  } else {
+    const used = S.multi.filter(s => s.img);
+    const list = used.length ? S.multi.map((s, i) => ({s, i})).filter(o => o.s.img) : [{s:{img:null,zoom:1,dx:0,dy:0}, i:-1}];
+    const areaY = top + rh + 16, areaH = list.length === 1 ? 430 : 380, gap = 12;
+    const cw = (W - 40 - gap * (list.length - 1)) / list.length;
+    list.forEach((o, k) => drawArt(o.s, 20 + k * (cw + gap), areaY, cw, areaH));
+    // содержимое
+    let y = areaY + areaH + 26;
+    const rows = ITEMS.filter(it => String(S.items[it.key] || '').trim());
+    const chips = rows.map(it => ({it, text: (it.icon ? '' : it.label + ' ') + '×' + String(S.items[it.key]).trim()}));
+    if (chips.length) {
+      ctx.font = '900 26px RobotoBlack, Arial Black, sans-serif';
+      // раскладка чипов по строкам
+      const lines = [[]]; let lw = 0; const maxW = W - 60;
+      chips.forEach(c => {
+        c.w = ctx.measureText(c.text).width + 28 + (c.it.icon ? 34 : 0);
+        if (lw + c.w > maxW && lines[lines.length - 1].length) { lines.push([]); lw = 0; }
+        lines[lines.length - 1].push(c); lw += c.w + 10;
+      });
+      lines.forEach(line => {
+        const tw = line.reduce((s, c) => s + c.w, 0) + 10 * (line.length - 1);
+        let x = W / 2 - tw / 2;
+        line.forEach(c => {
+          rr(x, y - 22, c.w, 44, 22); ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fill();
+          ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.lineWidth = 2; ctx.stroke();
+          let tx = x + 14;
+          if (c.it.icon && res.icons[c.it.icon]) { ctx.drawImage(res.icons[c.it.icon], tx, y - 15, 30, 30); tx += 34; }
+          ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(c.text, tx, y + 1);
+          x += c.w + 10;
+        });
+        y += 54;
+      });
+      y += 6;
+    }
+    drawLine(priceParts, y + 8, 36); y += 60;
+    if (S.footer.trim() && y < H - 30) drawLine([{text:S.footer.trim(), color:'#7af5f0'}], Math.min(y, H - 44), 30);
+  }
+}
+
+// ---------- интерфейс ----------
+const rarBox = $('rar');
+Object.entries(RARITIES).forEach(([k, r]) => {
+  const b = document.createElement('button'); b.type = 'button'; b.dataset.k = k; b.textContent = r.name;
+  b.style.background = `linear-gradient(180deg,${r.g[0]},${r.g[1]},${r.g[2]})`;
+  b.onclick = () => { S.rarity = k; syncUI(); render(); };
+  rarBox.appendChild(b);
+});
+const itemsBox = $('items');
+ITEMS.forEach(it => {
+  const row = document.createElement('label'); row.className = 'item';
+  row.innerHTML = (it.icon ? `<img src="../assets/img/icons/${it.icon}.webp" alt="">` : '<span style="width:22px"></span>') +
+    `<span>${it.label}</span><input class="input" data-item="${it.key}" placeholder="кол-во">`;
+  itemsBox.appendChild(row);
+});
+itemsBox.addEventListener('input', e => { const k = e.target.dataset.item; if (k) { S.items[k] = e.target.value; render(); } });
+
+const slotsBox = $('slots');
+function drawSlots(){
+  slotsBox.innerHTML = '';
+  S.multi.forEach((s, i) => {
+    const d = document.createElement('div'); d.className = 'slot' + (S.active === i ? ' sel' : '');
+    d.innerHTML = s.img ? `<img src="${s.img.src}" alt=""><button class="x" title="Убрать">×</button>` : `Картинка ${i + 1}<br>+ добавить`;
+    d.onclick = e => {
+      if (e.target.classList.contains('x')) { S.multi[i] = {img:null,zoom:1,dx:0,dy:0}; drawSlots(); render(); return; }
+      S.active = i; drawSlots(); syncZoom();
+      if (!s.img) pick(i);
+    };
+    addDrop(d, f => setImage(f, i));
+    slotsBox.appendChild(d);
+  });
+}
+
+function curSlot(){ return S.mode === 'variant' ? S.single : S.multi[S.active]; }
+function syncZoom(){ $('zoom').value = Math.round(curSlot().zoom * 100); }
+
+function syncUI(){
+  document.querySelectorAll('.modes button').forEach(b => b.classList.toggle('on', b.dataset.mode === S.mode));
+  rarBox.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.k === S.rarity));
+  const v = S.mode === 'variant';
+  $('singleWrap').hidden = !v; $('multiWrap').hidden = v; $('itemsWrap').hidden = v;
+  $('authorWrap').hidden = !v; $('authorLabelWrap').hidden = !v;
+  $('rarityText').value = S.rarityText; $('author').value = S.author; $('price').value = S.price;
+  $('currency').value = S.currency; $('showIcon').checked = S.showIcon; $('showPriceLabel').checked = S.showPriceLabel;
+  $('showAuthorLabel').checked = S.showAuthorLabel; $('footer').value = S.footer;
+  itemsBox.querySelectorAll('input').forEach(i => i.value = S.items[i.dataset.item] || '');
+  drawSlots(); syncZoom();
+}
+
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => {
+  S.mode = b.dataset.mode;
+  if (S.mode === 'bundle' && S.rarity === 'rare' && !S.rarityText) S.rarity = 'bundle';
+  syncUI(); render();
+});
+[['rarityText','rarityText'],['author','author'],['price','price'],['footer','footer']].forEach(([id, k]) =>
+  $(id).addEventListener('input', e => { S[k] = e.target.value; render(); }));
+$('currency').onchange = e => { S.currency = e.target.value; render(); };
+[['showIcon','showIcon'],['showPriceLabel','showPriceLabel'],['showAuthorLabel','showAuthorLabel']].forEach(([id, k]) =>
+  $(id).addEventListener('change', e => { S[k] = e.target.checked; render(); }));
+$('zoom').addEventListener('input', e => { curSlot().zoom = e.target.value / 100; render(); });
+$('fit').onclick = () => { const s = curSlot(); s.zoom = 1; s.dx = 0; s.dy = 0; syncZoom(); render(); };
+$('reset').onclick = () => { S = DEFAULT(); syncUI(); render(); };
+
+// ---------- картинки ----------
+let pickTarget = null;
+function pick(i){ pickTarget = i; $('file').value = ''; $('file').click(); }
+$('file').onchange = e => { const f = e.target.files[0]; if (f) setImage(f, pickTarget); };
+$('drop').onclick = () => pick(null);
+addDrop($('drop'), f => setImage(f, null));
+
+function addDrop(el, cb){
+  el.addEventListener('dragover', e => { e.preventDefault(); el.classList.add('over'); });
+  el.addEventListener('dragleave', () => el.classList.remove('over'));
+  el.addEventListener('drop', e => { e.preventDefault(); el.classList.remove('over'); const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) cb(f); });
+}
+function setImage(file, idx){
+  const url = URL.createObjectURL(file);
+  loadImg(url).then(img => {
+    if (!img) { MSF.toast('Не получилось открыть картинку', 'err'); return; }
+    const slot = {img, zoom:1, dx:0, dy:0};
+    if (S.mode === 'variant') S.single = slot;
+    else {
+      let i = idx;
+      if (i == null) { i = S.multi.findIndex(s => !s.img); if (i < 0) i = S.active; }
+      S.multi[i] = slot; S.active = i; drawSlots();
+    }
+    syncZoom(); render();
+  });
+}
+// вставка из буфера
+document.addEventListener('paste', e => {
+  if (e.target.matches('input,textarea')) return;
+  const f = [...(e.clipboardData?.files || [])].find(f => f.type.startsWith('image/'));
+  if (f) { setImage(f, null); MSF.toast('Картинка вставлена', 'ok'); }
+});
+// общий drop на всю страницу (для удобства)
+document.addEventListener('dragover', e => e.preventDefault());
+document.addEventListener('drop', e => {
+  if (e.defaultPrevented) return; e.preventDefault();
+  const f = [...e.dataTransfer.files].find(f => f.type.startsWith('image/')); if (f) setImage(f, null);
+});
+
+// ---------- перемещение арта на превью ----------
+let drag = null;
+cv.addEventListener('pointerdown', e => {
+  const s = curSlot(); if (!s) return;
+  const rect = cv.getBoundingClientRect();
+  drag = {x:e.clientX, y:e.clientY, dx:s.dx, dy:s.dy, k: W / rect.width};
+  cv.setPointerCapture(e.pointerId); cv.classList.add('dragging');
+});
+cv.addEventListener('pointermove', e => {
+  if (!drag) return; const s = curSlot();
+  const areaW = S.mode === 'variant' ? W - 40 : (W - 40) / Math.max(1, S.multi.filter(x => x.img).length);
+  s.dx = drag.dx + (e.clientX - drag.x) * drag.k / areaW;
+  s.dy = drag.dy + (e.clientY - drag.y) * drag.k / 500;
+  render();
+});
+const endDrag = () => { drag = null; cv.classList.remove('dragging'); };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('wheel', e => {
+  e.preventDefault(); const s = curSlot();
+  s.zoom = Math.min(3, Math.max(.4, s.zoom * (e.deltaY < 0 ? 1.06 : 1 / 1.06))); syncZoom(); render();
+}, {passive:false});
+
+// ---------- экспорт ----------
+function fileName(){
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const who = (S.mode === 'variant' ? (S.author.trim() || 'Kim Jacinto') : 'Bundle').replace(/[^\p{L}\p{N} _-]/gu, '').trim().replace(/\s+/g, '_');
+  return `${S.mode === 'variant' ? 'Variant' : 'Bundle'}_${who}_${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}.png`;
+}
+$('dl').onclick = async () => {
+  const blob = await renderBlob();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = fileName(); a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+$('copy').onclick = async () => {
+  try {
+    const blob = await renderBlob();
+    await navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+    MSF.toast('Картинка скопирована — вставляй в Telegram', 'ok');
+  } catch { MSF.toast('Браузер не дал скопировать картинку — скачай PNG', 'err'); }
+};
+function renderBlob(){
+  return new Promise(resolve => {
+    const big = document.createElement('canvas'); big.width = W * 2; big.height = H * 2;
+    const g = big.getContext('2d'); g.scale(2, 2);
+    const keep = ctx; ctx = g; try { render(); } finally { ctx = keep; }
+    big.toBlob(resolve, 'image/png');
+  });
+}
+
+ready.then(() => { syncUI(); render(); });
+syncUI(); render();
+})();
+</script>
+</body>
+</html>
