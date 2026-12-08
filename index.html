@@ -111,14 +111,15 @@
 (function(){
   // декоративный веер из случайных карт; если данных нет — просто ничего не рисуем
   fetch('/MarvelSnapForum/data/cards.json').then(r => r.json()).then(d => {
-    const withThumb = d.cards.filter(c => c.t);
-    if (!withThumb.length) return;
+    const pool = d.cards.filter(c => c.art);
+    if (!pool.length) return;
     const pick = [];
-    while (pick.length < 5) { const c = withThumb[Math.floor(Math.random()*withThumb.length)]; if (!pick.includes(c)) pick.push(c); }
+    while (pick.length < 5) { const c = pool[Math.floor(Math.random()*pool.length)]; if (!pick.includes(c)) pick.push(c); }
     const fan = document.getElementById('fan');
     pick.forEach((c, i) => {
       const img = document.createElement('img');
-      img.src = '/MarvelSnapForum/assets/cards/' + c.id + '.webp';
+      img.src = /^https?:/.test(c.art) ? c.art : (d.base || '') + c.art;
+      img.onerror = () => img.remove();
       img.alt = '';
       const a = -24 + i * 12;
       img.style.left = (30 + i * 72) + 'px';

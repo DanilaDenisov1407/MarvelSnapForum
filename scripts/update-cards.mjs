@@ -11,10 +11,6 @@ const OUT = "data/cards.json";
 const clean = s => String(s ?? "").replace(/<[^>]+>/g, "").trim();
 const short = url => clean(url).replace(BASE, "");
 
-async function exists(p) {
-  try { await fs.access(p); return true; } catch { return false; }
-}
-
 async function main() {
   const res = await fetch(API_URL, { headers: { "User-Agent": "Mozilla/5.0" } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -38,7 +34,6 @@ async function main() {
       cost: Number(c.cost), power: Number(c.power),
       ability: clean(c.ability), art: short(c.art), v
     };
-    if (await exists(path.join("assets/cards", `${card.id}.webp`))) card.t = 1;
     cards.push(card);
   }
   cards.sort((a, b) => a.name.localeCompare(b.name));

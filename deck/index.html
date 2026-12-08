@@ -32,7 +32,7 @@
   .st{background:var(--void-2); border:1px solid var(--line-soft); border-radius:12px; padding:8px 10px}
   .st b{display:block; font-family:var(--display); font-size:22px; line-height:1.1}
   .st span{font-family:var(--mono); font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--ink-faint)}
-  .curve{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:end; height:96px; padding:0 2px; margin-bottom:22px}
+  .curve{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; align-items:end; height:96px; padding:0 2px; margin:24px 0 22px}
   .curve div{background:linear-gradient(180deg,var(--cyan),#1786a6); border-radius:5px 5px 2px 2px; position:relative; min-height:3px; transition:height .25s}
   .curve div::before{content:attr(data-n); position:absolute; top:-18px; left:0; right:0; text-align:center; font-size:11px; font-family:var(--mono); color:var(--ink-dim)}
   .curve div::after{content:attr(data-c); position:absolute; bottom:-19px; left:0; right:0; text-align:center; font-size:11px; font-family:var(--mono); color:var(--ink-faint)}
@@ -340,7 +340,7 @@ $('bPng').onclick = async () => {
   g.fillText(($('deckName').value || 'Колода').toUpperCase(), 50, 40);
   g.font = '600 22px Manrope, sans-serif'; g.fillStyle = '#a59dcc';
   g.fillText(`Средняя цена ${$('sAvg').textContent} · Сила ${$('sPow').textContent}`, 52, 108);
-  const imgs = await Promise.all(cards.map(c => c.t ? loadImgCors(c.thumb) : loadImgCors(c.artUrl)));
+  const imgs = await Promise.all(cards.map(async c => (c.t && await loadImgCors(c.thumb)) || loadImgCors(c.artUrl)));
   const cw = 190, gapX = 12, ox = 40, oy = 160;
   cards.forEach((c, i) => {
     const x = ox + (i % 4) * (cw + gapX), y = oy + Math.floor(i / 4) * (cw + 20);

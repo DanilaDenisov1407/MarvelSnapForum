@@ -18,8 +18,7 @@
 GitHub Actions обновляет её раз в сутки (`.github/workflows/update-cards.yml` → `scripts/update-cards.mjs`).
 Запустить вручную: вкладка **Actions → Update cards → Run workflow**.
 
-`assets/cards/` — уменьшенные арты карт (для конструктора колод и картинки колоды).
-Для новых карт без локального арта берётся картинка с marvelsnapzone.com.
+Все картинки карт и вариантов берутся напрямую с marvelsnapzone.com.
 
 ## Адрес без папки
 
